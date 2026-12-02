@@ -39,9 +39,7 @@ class MfapiScraper(BaseScraper):
         resp = self._get(self.BASE_URL)
         return resp.json()
 
-    def parse_scheme_list(
-        self, raw: list[dict[str, Any]]
-    ) -> Iterator[dict[str, Any]]:
+    def parse_scheme_list(self, raw: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
         """Yield one dict per scheme. The runner streams these to transform()."""
         yield from raw
 

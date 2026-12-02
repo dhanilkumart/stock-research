@@ -10,11 +10,21 @@ help:
 	@echo "  test      - Run pytest"
 
 install:
-	uv sync
+	uv sync --extra dev
 
 lint:
-	uv run ruff check src tests
-	uv run mypy src
+	uv run --extra dev ruff check src tests
+	uv run --extra dev mypy src
 
 test:
-	uv run pytest
+	uv run --extra dev pytest
+
+.PHONY: db-up dev build
+db-up:
+	docker compose up -d --wait
+
+dev:
+	cd frontend && bun run dev
+
+build:
+	cd frontend && bun run build

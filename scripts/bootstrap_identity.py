@@ -38,7 +38,7 @@ import click
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from dastock.config import get_settings  # noqa: E402
-from dastock.db.client import get_supabase  # noqa: E402
+from dastock.db.client import get_database  # noqa: E402
 from dastock.identity.resolver import IdentityResolver  # noqa: E402
 from dastock.pipeline.dead_letter import DeadLetterLogger  # noqa: E402
 from dastock.pipeline.run_tracker import RunTracker  # noqa: E402
@@ -63,7 +63,7 @@ logger = logging.getLogger("dastock.bootstrap")
 )
 def main(skip_stocks: bool, skip_funds: bool, limit: int | None) -> None:
     settings = get_settings()
-    client = get_supabase()
+    client = get_database()
     resolver = IdentityResolver(client)
 
     if not skip_stocks:
@@ -86,9 +86,7 @@ def _bootstrap_stocks(
     settings: Any,
     limit: int | None,
 ) -> None:
-    tracker = RunTracker(
-        client, source="dhan", mode="bootstrap", triggered_by="bootstrap"
-    )
+    tracker = RunTracker(client, source="dhan", mode="bootstrap", triggered_by="bootstrap")
     tracker.start()
     dead_letter = DeadLetterLogger(client, run_id=tracker.run_id)
     logger.info(f"Stocks bootstrap run {tracker.run_id} started")
@@ -215,9 +213,7 @@ def _bootstrap_funds(
     settings: Any,
     limit: int | None,
 ) -> None:
-    tracker = RunTracker(
-        client, source="mfapi", mode="bootstrap", triggered_by="bootstrap"
-    )
+    tracker = RunTracker(client, source="mfapi", mode="bootstrap", triggered_by="bootstrap")
     tracker.start()
     dead_letter = DeadLetterLogger(client, run_id=tracker.run_id)
     logger.info(f"Mutual funds bootstrap run {tracker.run_id} started")
@@ -283,9 +279,7 @@ def _bootstrap_funds(
 
     status = "partial" if tracker._records_failed > 0 else "success"
     tracker.finish(status)
-    logger.info(
-        f"Funds bootstrap done: {tracker._records_ok} ok, {tracker._records_failed} failed"
-    )
+    logger.info(f"Funds bootstrap done: {tracker._records_ok} ok, {tracker._records_failed} failed")
 
 
 if __name__ == "__main__":

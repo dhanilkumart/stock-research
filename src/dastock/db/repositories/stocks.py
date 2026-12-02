@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import logging
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 if TYPE_CHECKING:
-    from supabase import Client
+    from dastock.db.client import PostgresClient as Client
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +32,7 @@ class StockRepository:
         volume: int,
         source: str = "dhan",
         raw_payload: dict[str, Any] | None = None,
+        scraped_at: datetime | None = None,
     ) -> UUID:
         """Insert or update one day's OHLCV. Idempotent on (stock_id, trade_date)."""
         row: dict[str, Any] = {
@@ -46,6 +47,8 @@ class StockRepository:
         }
         if raw_payload is not None:
             row["raw_payload"] = raw_payload
+        if scraped_at is not None:
+            row["scraped_at"] = scraped_at.isoformat()
         resp = (
             self._client.table("daily_prices")
             .upsert(row, on_conflict="stock_id,trade_date")

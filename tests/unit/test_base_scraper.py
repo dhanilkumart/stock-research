@@ -149,9 +149,7 @@ def test_circuit_open_raises_immediately(scraper: _DummyScraper) -> None:
 def test_successful_request_resets_failure_counter(scraper: _DummyScraper) -> None:
     scraper._consecutive_failures = 3
     with respx.mock:
-        respx.get("https://example.test/ok").mock(
-            return_value=httpx.Response(200, json={})
-        )
+        respx.get("https://example.test/ok").mock(return_value=httpx.Response(200, json={}))
         scraper._get("https://example.test/ok")
     assert scraper._consecutive_failures == 0
 

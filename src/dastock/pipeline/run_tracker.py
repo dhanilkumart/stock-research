@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
 if TYPE_CHECKING:
-    from supabase import Client
+    from dastock.db.client import PostgresClient as Client
 
 logger = logging.getLogger(__name__)
 
@@ -113,9 +113,7 @@ class RunTracker:
         if error_summary:
             update["error_summary"] = error_summary[:2000]  # cap to a reasonable size
         try:
-            self._client.table("scraper_runs").update(update).eq(
-                "id", str(self._run_id)
-            ).execute()
+            self._client.table("scraper_runs").update(update).eq("id", str(self._run_id)).execute()
         except Exception as e:
             logger.exception(f"Failed to finalize run {self._run_id}: {e}")
         logger.info(
@@ -154,9 +152,7 @@ class RunTracker:
             .execute()
         )
         ids = {row["external_id"] for row in items.data}
-        logger.info(
-            f"Resume: skipping {len(ids)} items already processed in run {last_run_id}"
-        )
+        logger.info(f"Resume: skipping {len(ids)} items already processed in run {last_run_id}")
         return ids
 
     def dead_letter_ids(self, within_hours: int = 24) -> list[dict[str, str]]:

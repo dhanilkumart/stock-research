@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
 if TYPE_CHECKING:
-    from supabase import Client
+    from dastock.db.client import PostgresClient as Client
 
 logger = logging.getLogger(__name__)
 
@@ -71,13 +71,7 @@ class IdentityResolver:
         if cache_key in self._stock_cache:
             return self._stock_cache[cache_key]
 
-        resp = (
-            self._client.table("stocks")
-            .select("id")
-            .eq(id_type, value)
-            .limit(1)
-            .execute()
-        )
+        resp = self._client.table("stocks").select("id").eq(id_type, value).limit(1).execute()
         result: UUID | None = UUID(resp.data[0]["id"]) if resp.data else None
         self._stock_cache[cache_key] = result
         return result
@@ -122,11 +116,7 @@ class IdentityResolver:
         else:
             raise ValueError("Need at least one identifier to upsert a stock")
 
-        resp = (
-            self._client.table("stocks")
-            .upsert(row, on_conflict=on_conflict)
-            .execute()
-        )
+        resp = self._client.table("stocks").upsert(row, on_conflict=on_conflict).execute()
         stock_id = UUID(resp.data[0]["id"])
         # Invalidate cache entries for this stock (all identifiers we set)
         for k, v in row.items():
@@ -146,13 +136,7 @@ class IdentityResolver:
         if cache_key in self._fund_cache:
             return self._fund_cache[cache_key]
 
-        resp = (
-            self._client.table("mutual_funds")
-            .select("id")
-            .eq(id_type, value)
-            .limit(1)
-            .execute()
-        )
+        resp = self._client.table("mutual_funds").select("id").eq(id_type, value).limit(1).execute()
         result: UUID | None = UUID(resp.data[0]["id"]) if resp.data else None
         self._fund_cache[cache_key] = result
         return result
@@ -192,11 +176,7 @@ class IdentityResolver:
         else:
             raise ValueError("Need at least one identifier to upsert a mutual fund")
 
-        resp = (
-            self._client.table("mutual_funds")
-            .upsert(row, on_conflict=on_conflict)
-            .execute()
-        )
+        resp = self._client.table("mutual_funds").upsert(row, on_conflict=on_conflict).execute()
         fund_id = UUID(resp.data[0]["id"])
         for k, v in row.items():
             if k != "scheme_name" and v is not None:

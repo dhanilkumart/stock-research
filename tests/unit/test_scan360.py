@@ -9,7 +9,6 @@ import respx
 from dastock.models.scan360 import Scan360IndustryRecord, Scan360Stock
 from dastock.scrapers.scan360 import Scan360Scraper
 
-
 # ─── Scan360Stock ─────────────────────────────────────────────────────────────
 
 
@@ -126,8 +125,25 @@ def test_fetch_raw_returns_dict(scraper: Scan360Scraper) -> None:
 
 @respx.mock
 def test_fetch_raw_returns_empty_on_non_dict(scraper: Scan360Scraper) -> None:
-    respx.get("https://scan360.in/api/industries").mock(
-        return_value=httpx.Response(200, json=[])
-    )
+    respx.get("https://scan360.in/api/industries").mock(return_value=httpx.Response(200, json=[]))
     result = scraper.fetch_raw()
     assert result == {}
+
+
+def test_wrapped_response_filters_foreign_stocks():
+    from dastock.scrapers.scan360 import Scan360Scraper
+
+    with Scan360Scraper() as scraper:
+        result = scraper.build_industry_map(
+            {
+                "industries": {
+                    "Banks": {
+                        "stocks": [
+                            {"symbol": "HDFCBANK.NS", "currency": "INR"},
+                            {"symbol": "FOREIGN", "currency": "USD"},
+                        ]
+                    }
+                }
+            }
+        )
+    assert result == {"HDFCBANK": "Banks"}

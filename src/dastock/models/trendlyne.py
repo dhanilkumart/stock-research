@@ -47,8 +47,7 @@ class TrendlyneQvt(BaseModel):
     @property
     def has_data(self) -> bool:
         return any(
-            s is not None
-            for s in (self.quality_score, self.valuation_score, self.technical_score)
+            s is not None for s in (self.quality_score, self.valuation_score, self.technical_score)
         )
 
 
@@ -72,7 +71,10 @@ class TrendlyneSwot(BaseModel):
     threats_text: str | None = None
 
     @field_validator(
-        "strengths_count", "weakness_count", "opportunities_count", "threats_count",
+        "strengths_count",
+        "weakness_count",
+        "opportunities_count",
+        "threats_count",
         mode="before",
     )
     @classmethod

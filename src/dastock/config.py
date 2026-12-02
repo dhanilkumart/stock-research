@@ -23,19 +23,17 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # ─── Supabase ────────────────────────────────────────────────────────────
-    supabase_url: str = Field(..., description="Supabase project URL")
-    supabase_anon_key: SecretStr = Field(..., description="Public anon key")
-    supabase_service_role_key: SecretStr = Field(
-        ..., description="Service role key (bypasses RLS); scrapers only"
-    )
-    supabase_db_url: SecretStr | None = Field(
-        default=None, description="Direct Postgres URL (optional, for bulk ops)"
-    )
+    # Local PostgreSQL; server-only credentials.
+    database_url: SecretStr
 
     # ─── Dhan API ────────────────────────────────────────────────────────────
     dhan_client_id: str | None = None
     dhan_access_token: SecretStr | None = None
+
+    # Breeze sessions are established only when explicitly running on the VPS.
+    breeze_api_key: SecretStr | None = None
+    breeze_api_secret: SecretStr | None = None
+    breeze_session_token: SecretStr | None = None
 
     # ─── Per-source rate limits (requests per second) ───────────────────────
     dhan_rate_limit_rps: float = 2.0
@@ -52,9 +50,7 @@ class Settings(BaseSettings):
     # ─── HTTP client tuning ─────────────────────────────────────────────────
     http_timeout_seconds: float = 30.0
     http_connect_timeout_seconds: float = 10.0
-    scraper_user_agent: str = (
-        "dastock/0.1.0 (open-source; github.com/MarketMascot/datamascot)"
-    )
+    scraper_user_agent: str = "dastock/0.1.0 (open-source; github.com/MarketMascot/datamascot)"
 
     # ─── Run metadata ───────────────────────────────────────────────────────
     triggered_by: Literal["cron", "manual", "retry", "bootstrap"] = "manual"

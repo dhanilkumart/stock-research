@@ -69,7 +69,12 @@ class TestRupeevFundMetadata:
 class TestRupeevHolding:
     def test_parses_valid_holding(self) -> None:
         h = RupeevHolding.model_validate(
-            {"fincode": 100002, "stock_name": "ABB India", "corpus_per": "3.5", "market_value": "500.25"}
+            {
+                "fincode": 100002,
+                "stock_name": "ABB India",
+                "corpus_per": "3.5",
+                "market_value": "500.25",
+            }
         )
         assert h.fincode == 100002
         assert h.corpus_per == Decimal("3.5")
@@ -90,8 +95,12 @@ class TestRupeevHolding:
 class TestRupeevFincodeEntry:
     def test_parses_bse_and_nse(self) -> None:
         e = RupeevFincodeEntry.model_validate(
-            {"fincode": 100002, "compname": "ABB India Ltd.", "s_name": "ABB India",
-             "stock_search": "ABB India Ltd. | 500002 | ABB"}
+            {
+                "fincode": 100002,
+                "compname": "ABB India Ltd.",
+                "s_name": "ABB India",
+                "stock_search": "ABB India Ltd. | 500002 | ABB",
+            }
         )
         assert e.fincode == 100002
         assert e.bse_code() == "500002"
@@ -99,16 +108,24 @@ class TestRupeevFincodeEntry:
 
     def test_handles_special_chars_in_symbol(self) -> None:
         e = RupeevFincodeEntry.model_validate(
-            {"fincode": 100008, "compname": "Amara Raja", "s_name": "Amara Raja",
-             "stock_search": "Amara Raja Energy & Mobility Ltd. | 500008 | ARE&M"}
+            {
+                "fincode": 100008,
+                "compname": "Amara Raja",
+                "s_name": "Amara Raja",
+                "stock_search": "Amara Raja Energy & Mobility Ltd. | 500008 | ARE&M",
+            }
         )
         assert e.bse_code() == "500008"
         assert e.nse_symbol() == "ARE&M"
 
     def test_missing_nse_returns_none(self) -> None:
         e = RupeevFincodeEntry.model_validate(
-            {"fincode": 1, "compname": "X", "s_name": "X",
-             "stock_search": "X Ltd. | 500001"}  # no NSE part
+            {
+                "fincode": 1,
+                "compname": "X",
+                "s_name": "X",
+                "stock_search": "X Ltd. | 500001",
+            }  # no NSE part
         )
         assert e.nse_symbol() is None
 
@@ -157,9 +174,11 @@ def test_fetch_holdings_returns_list(scraper: RupeevScraper) -> None:
     respx.get("https://www.rupeevest.com/functionalities/portfolio_holdings").mock(
         return_value=httpx.Response(
             200,
-            json={"portfolio_holdings": [
-                {"fincode": 100002, "stock_name": "ABB India", "corpus_per": "3.5"}
-            ]},
+            json={
+                "portfolio_holdings": [
+                    {"fincode": 100002, "stock_name": "ABB India", "corpus_per": "3.5"}
+                ]
+            },
         )
     )
     result = scraper.fetch_holdings(125497)
@@ -181,10 +200,16 @@ def test_fetch_fincode_map_returns_entries(scraper: RupeevScraper) -> None:
     respx.get("https://www.rupeevest.com/mf_stock_portfolio/get_search_data_stock").mock(
         return_value=httpx.Response(
             200,
-            json={"stock_data_search": [
-                {"compname": "ABB India Ltd.", "s_name": "ABB India",
-                 "fincode": 100002, "stock_search": "ABB India Ltd. | 500002 | ABB"}
-            ]},
+            json={
+                "stock_data_search": [
+                    {
+                        "compname": "ABB India Ltd.",
+                        "s_name": "ABB India",
+                        "fincode": 100002,
+                        "stock_search": "ABB India Ltd. | 500002 | ABB",
+                    }
+                ]
+            },
         )
     )
     result = scraper.fetch_fincode_map()

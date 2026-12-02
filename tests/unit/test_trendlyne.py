@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
+import httpx
 import pytest
 import respx
-import httpx
 
 from dastock.models.trendlyne import TrendlyneQvt, TrendlyneSwot
 from dastock.scrapers.trendlyne import TrendlyneScraper, _is_empty_state
-
 
 # ─── TrendlyneQvt ────────────────────────────────────────────────────────────
 
@@ -195,27 +194,27 @@ def test_parse_swot_empty_html_returns_no_data(scraper: TrendlyneScraper) -> Non
 
 @respx.mock
 def test_fetch_qvt_returns_html(scraper: TrendlyneScraper) -> None:
-    respx.get(
-        url__startswith="https://trendlyne.com/web-widget/qvt-widget/Poppins/RELIANCE/"
-    ).mock(return_value=httpx.Response(200, text=_QVT_HTML))
+    respx.get(url__startswith="https://trendlyne.com/web-widget/qvt-widget/Poppins/RELIANCE/").mock(
+        return_value=httpx.Response(200, text=_QVT_HTML)
+    )
     html = scraper.fetch_qvt("RELIANCE")
     assert "param-wrapper" in html
 
 
 @respx.mock
 def test_fetch_qvt_empty_state_returns_empty_string(scraper: TrendlyneScraper) -> None:
-    respx.get(
-        url__startswith="https://trendlyne.com/web-widget/qvt-widget/Poppins/NEWCO/"
-    ).mock(return_value=httpx.Response(200, text="<html><body>No data</body></html>"))
+    respx.get(url__startswith="https://trendlyne.com/web-widget/qvt-widget/Poppins/NEWCO/").mock(
+        return_value=httpx.Response(200, text="<html><body>No data</body></html>")
+    )
     html = scraper.fetch_qvt("NEWCO")
     assert html == ""
 
 
 @respx.mock
 def test_fetch_swot_returns_html(scraper: TrendlyneScraper) -> None:
-    respx.get(
-        url__startswith="https://trendlyne.com/web-widget/swot-widget/Poppins/TCS/"
-    ).mock(return_value=httpx.Response(200, text=_SWOT_HTML))
+    respx.get(url__startswith="https://trendlyne.com/web-widget/swot-widget/Poppins/TCS/").mock(
+        return_value=httpx.Response(200, text=_SWOT_HTML)
+    )
     html = scraper.fetch_swot("TCS")
     assert "swot_cards" in html
 
@@ -223,9 +222,9 @@ def test_fetch_swot_returns_html(scraper: TrendlyneScraper) -> None:
 @respx.mock
 def test_captcha_opens_circuit_after_threshold(scraper: TrendlyneScraper) -> None:
     tiny_body = "x" * 100  # < 500 bytes
-    respx.get(
-        url__startswith="https://trendlyne.com/web-widget/qvt-widget/Poppins/"
-    ).mock(return_value=httpx.Response(200, text=tiny_body))
+    respx.get(url__startswith="https://trendlyne.com/web-widget/qvt-widget/Poppins/").mock(
+        return_value=httpx.Response(200, text=tiny_body)
+    )
 
     symbols = ["A", "B", "C", "D", "E"]
     for sym in symbols:

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 if TYPE_CHECKING:
-    from supabase import Client
+    from dastock.db.client import PostgresClient as Client
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +52,7 @@ class AnalyticsRepository:
         if raw_payload is not None:
             # Cap at 256KB to avoid huge JSONB rows
             import json
+
             payload_str = json.dumps(raw_payload)
             if len(payload_str) > 256 * 1024:
                 raw_payload = {"_truncated": True, "raw": payload_str[: 256 * 1024]}
@@ -100,6 +101,7 @@ class AnalyticsRepository:
                 row[k] = v
         if raw_payload is not None:
             import json
+
             payload_str = json.dumps(raw_payload)
             if len(payload_str) > 256 * 1024:
                 raw_payload = {"_truncated": True, "raw": payload_str[: 256 * 1024]}

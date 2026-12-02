@@ -27,12 +27,12 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_supabase_roundtrip_create_resolve_dead_letter() -> None:
-    from dastock.db.client import get_supabase
+    from dastock.db.client import get_database
     from dastock.identity.resolver import IdentityResolver
     from dastock.pipeline.dead_letter import DeadLetterLogger
     from dastock.pipeline.run_tracker import RunTracker
 
-    client = get_supabase()
+    client = get_database()
 
     # A unique marker so we can clean up our test rows precisely
     marker = f"TEST_{uuid.uuid4().hex[:8].upper()}"
@@ -84,9 +84,7 @@ def test_supabase_roundtrip_create_resolve_dead_letter() -> None:
     tracker.mark_item_ok(marker)
     tracker.finish("success")
 
-    runs = (
-        client.table("scraper_runs").select("status, records_ok").eq("id", str(run_id)).execute()
-    )
+    runs = client.table("scraper_runs").select("status, records_ok").eq("id", str(run_id)).execute()
     assert runs.data[0]["status"] == "success"
     assert runs.data[0]["records_ok"] == 1
 

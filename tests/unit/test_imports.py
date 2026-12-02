@@ -5,7 +5,7 @@ from __future__ import annotations
 
 def test_all_imports() -> None:
     from dastock.config import Settings, get_settings  # noqa: F401
-    from dastock.db.client import get_supabase  # noqa: F401
+    from dastock.db.client import get_database  # noqa: F401
     from dastock.db.repositories.analytics import AnalyticsRepository  # noqa: F401
     from dastock.db.repositories.mutual_funds import MutualFundRepository  # noqa: F401
     from dastock.db.repositories.stocks import StockRepository  # noqa: F401

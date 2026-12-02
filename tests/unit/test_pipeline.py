@@ -3,28 +3,36 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterator
-from typing import Any
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock
 
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from dastock.pipeline.dead_letter import DeadLetterLogger, MAX_PAYLOAD_BYTES
+from dastock.pipeline.dead_letter import MAX_PAYLOAD_BYTES, DeadLetterLogger
 from dastock.pipeline.run_tracker import RunTracker
 from dastock.pipeline.runner import _SkipRecord, run_pipeline, skip_record
 from dastock.scrapers.exceptions import EmptyRunError
 
-
 # ─── Helpers ─────────────────────────────────────────────────────────────────
+
 
 def _make_client(run_uuid: str | None = None) -> MagicMock:
     """Mock Supabase client whose .execute() returns sensible defaults."""
     _id = run_uuid or str(uuid.uuid4())
     client = MagicMock(name="client")
     table = MagicMock(name="table")
-    for method in ("select", "insert", "upsert", "update", "eq", "gte",
-                   "order", "limit", "not_", "delete"):
+    for method in (
+        "select",
+        "insert",
+        "upsert",
+        "update",
+        "eq",
+        "gte",
+        "order",
+        "limit",
+        "not_",
+        "delete",
+    ):
         getattr(table, method).return_value = table
     table.execute.return_value = MagicMock(data=[{"id": _id, "status": "running"}])
     client.table.return_value = table
@@ -44,12 +52,17 @@ def _make_scraper(records: list[dict], fail_transform: bool = False) -> MagicMoc
     def _transform(record: dict) -> _M:
         if fail_transform:
             raise ValidationError.from_exception_data(
-                title="bad", input_type="python",
-                line_errors=[{
-                    "type": "missing", "loc": ("value",),
-                    "msg": "Field required", "input": record,
-                    "url": "",
-                }],
+                title="bad",
+                input_type="python",
+                line_errors=[
+                    {
+                        "type": "missing",
+                        "loc": ("value",),
+                        "msg": "Field required",
+                        "input": record,
+                        "url": "",
+                    }
+                ],
             )
         return _M(value=record.get("id", "x"))
 
@@ -158,8 +171,8 @@ class TestRunTracker:
         last_run_id = str(uuid.uuid4())
         # First call returns the failed run; second returns the items
         client.table().execute.side_effect = [
-            MagicMock(data=[{"id": str(uuid.uuid4())}]),          # start() insert
-            MagicMock(data=[{"id": last_run_id}]),                  # failed run query
+            MagicMock(data=[{"id": str(uuid.uuid4())}]),  # start() insert
+            MagicMock(data=[{"id": last_run_id}]),  # failed run query
             MagicMock(data=[{"external_id": "RELIANCE"}, {"external_id": "TCS"}]),  # items
         ]
         tracker = RunTracker(client, source="dhan", mode="eod")
@@ -172,7 +185,7 @@ class TestRunTracker:
         client = _make_client()
         client.table().execute.side_effect = [
             MagicMock(data=[{"id": str(uuid.uuid4())}]),  # start()
-            MagicMock(data=[]),                             # no failed runs found
+            MagicMock(data=[]),  # no failed runs found
         ]
         tracker = RunTracker(client, source="dhan", mode="eod")
         tracker.start()
@@ -206,8 +219,10 @@ class TestRunPipeline:
         def _transform(record: dict) -> BaseModel:
             if record["id"] == "BAD":
                 raise ValueError("broken")
+
             class _M(BaseModel):
                 value: str
+
             return _M(value=record["id"])
 
         scraper.transform.side_effect = _transform
@@ -248,9 +263,7 @@ class TestRunPipeline:
         handler = MagicMock(return_value=uuid.uuid4())
 
         with pytest.raises(EmptyRunError):
-            run_pipeline(
-                scraper=scraper, client=client, handler=handler, require_min_records=1
-            )
+            run_pipeline(scraper=scraper, client=client, handler=handler, require_min_records=1)
 
     def test_hard_failure_marks_run_failed_and_reraises(self) -> None:
         client = _make_client()
@@ -266,9 +279,9 @@ class TestRunPipeline:
         client = _make_client()
         # Simulate: start() → already_processed_ids queries → items for B
         client.table().execute.side_effect = [
-            MagicMock(data=[{"id": str(uuid.uuid4())}]),         # start()
-            MagicMock(data=[{"id": last_run_id}]),                # failed run
-            MagicMock(data=[{"external_id": "B"}]),               # already done items
+            MagicMock(data=[{"id": str(uuid.uuid4())}]),  # start()
+            MagicMock(data=[{"id": last_run_id}]),  # failed run
+            MagicMock(data=[{"external_id": "B"}]),  # already done items
             # remaining calls for mark_item_ok upserts
             MagicMock(data=[]),
             MagicMock(data=[]),

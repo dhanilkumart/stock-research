@@ -29,7 +29,7 @@ import click
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from dastock.config import get_settings  # noqa: E402
-from dastock.db.client import get_supabase  # noqa: E402
+from dastock.db.client import get_database  # noqa: E402
 from dastock.db.repositories.mutual_funds import MutualFundRepository  # noqa: E402
 from dastock.identity.resolver import IdentityResolver  # noqa: E402
 from dastock.pipeline.dead_letter import DeadLetterLogger  # noqa: E402
@@ -67,7 +67,7 @@ def main(
     if rps is not None:
         settings.rupeevest_rate_limit_rps = rps
 
-    client = get_supabase()
+    client = get_database()
     repo = MutualFundRepository(client)
     resolver = IdentityResolver(client)
 
@@ -104,7 +104,9 @@ def _run_metadata(
     try:
         with RupeevScraper(settings=settings) as scraper:
             if only_symbol:
-                raw_list = [r for r in scraper.fetch_fund_list() if str(r.get("schemecode")) == only_symbol]
+                raw_list = [
+                    r for r in scraper.fetch_fund_list() if str(r.get("schemecode")) == only_symbol
+                ]
             else:
                 raw_list = scraper.fetch_fund_list()
 
@@ -172,8 +174,6 @@ def _run_metadata(
     logger.info(f"Metadata done: {tracker._records_ok} ok, {tracker._records_failed} failed")
 
 
-
-
 # ─── Holdings mode ────────────────────────────────────────────────────────────
 
 
@@ -213,7 +213,8 @@ def _run_holdings(
                     continue
 
                 fund_id = (
-                    UUID(target["id"]) if target.get("id")
+                    UUID(target["id"])
+                    if target.get("id")
                     else resolver.resolve_fund("rupeevest_schemecode", schemecode)
                 )
                 if fund_id is None:
@@ -298,11 +299,7 @@ def _resolve_stock_by_name(client: Any, name: str) -> UUID | None:
     if len(prefix) < 5:
         return None
     resp = (
-        client.table("stocks")
-        .select("id")
-        .ilike("canonical_name", prefix + "%")
-        .limit(1)
-        .execute()
+        client.table("stocks").select("id").ilike("canonical_name", prefix + "%").limit(1).execute()
     )
     return UUID(resp.data[0]["id"]) if resp.data else None
 
@@ -337,8 +334,11 @@ def _run_fincode(
                     entry = scraper.transform_fincode(record)
                 except Exception as e:
                     dead_letter.record(
-                        source="rupeevest", error_type="validation_error",
-                        error_msg=str(e)[:500], id_value=ext_id, raw_payload=record,
+                        source="rupeevest",
+                        error_type="validation_error",
+                        error_msg=str(e)[:500],
+                        id_value=ext_id,
+                        raw_payload=record,
                     )
                     tracker.mark_item_failed(ext_id)
                     continue
@@ -366,9 +366,9 @@ def _run_fincode(
 
                 # Update the stocks row with this fincode
                 try:
-                    client.table("stocks").update(
-                        {"rupeevest_fincode": entry.fincode}
-                    ).eq("id", str(stock_id)).execute()
+                    client.table("stocks").update({"rupeevest_fincode": entry.fincode}).eq(
+                        "id", str(stock_id)
+                    ).execute()
                     resolver._stock_cache.pop(("rupeevest_fincode", str(entry.fincode)), None)
                     tracker.mark_item_ok(ext_id)
                 except Exception as e:

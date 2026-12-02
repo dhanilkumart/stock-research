@@ -130,9 +130,7 @@ class BaseScraper(abc.ABC):
         # Auth errors — never retry; surface immediately
         if resp.status_code in (401, 403):
             self._record_failure()
-            raise TokenExpiredError(
-                f"{self.SOURCE_NAME} auth failed ({resp.status_code}) at {url}"
-            )
+            raise TokenExpiredError(f"{self.SOURCE_NAME} auth failed ({resp.status_code}) at {url}")
 
         # 400 — bad parameters or no data available.
         # Don't retry (data won't appear), don't count as a circuit-breaker failure.
@@ -143,9 +141,7 @@ class BaseScraper(abc.ABC):
         # Rate limit — honor Retry-After then let tenacity backoff
         if resp.status_code == 429:
             retry_after = self._parse_retry_after(resp.headers.get("Retry-After"))
-            self._logger.warning(
-                f"{self.SOURCE_NAME} 429 from {url}; sleeping {retry_after}s"
-            )
+            self._logger.warning(f"{self.SOURCE_NAME} 429 from {url}; sleeping {retry_after}s")
             time.sleep(retry_after)
             self._record_failure()
             resp.raise_for_status()  # raises HTTPStatusError → tenacity retries

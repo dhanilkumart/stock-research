@@ -105,14 +105,14 @@ class TrendlyneScraper(BaseScraper):
         soup = BeautifulSoup(html, "lxml")
         result: dict[str, Any] = {"nse_symbol": nse_symbol}
 
-        _SECTION_MAP = {
+        section_map = {
             "Strengths": "strengths",
             "Weakness": "weakness",
             "Opportunity": "opportunities",
             "Threats": "threats",
         }
 
-        for section_name, key in _SECTION_MAP.items():
+        for section_name, key in section_map.items():
             card = soup.find("div", class_="swot_cards", attrs={"data-value": section_name})
             if not card:
                 continue
@@ -121,7 +121,9 @@ class TrendlyneScraper(BaseScraper):
             count_text = count_el.get_text(strip=True) if count_el else None
 
             list_block = soup.find("ul", {"data-value": section_name})
-            items = [li.get_text(strip=True) for li in list_block.find_all("li")] if list_block else []
+            items = (
+                [li.get_text(strip=True) for li in list_block.find_all("li")] if list_block else []
+            )
             text = "\n".join(items)[:2000] or None
 
             result[f"{key}_count"] = count_text
@@ -142,8 +144,7 @@ class TrendlyneScraper(BaseScraper):
         if body_size < _MIN_BODY_BYTES:
             self._captcha_streak += 1
             logger.debug(
-                f"{symbol} {mode} response is {body_size}B "
-                f"(captcha_streak={self._captcha_streak})"
+                f"{symbol} {mode} response is {body_size}B (captcha_streak={self._captcha_streak})"
             )
             if self._captcha_streak >= _CAPTCHA_CONSECUTIVE_THRESHOLD:
                 # Escalate to circuit breaker: force it open so the caller aborts.
@@ -191,9 +192,9 @@ def _is_empty_state(html: str) -> bool:
     """
     # Both widgets always contain at least one of these markers when they have real data.
     real_data_markers = [
-        "param-wrapper",   # QVT
-        "swot_cards",      # SWOT
+        "param-wrapper",  # QVT
+        "swot_cards",  # SWOT
         "percent_number",  # QVT score
-        "tag_number",      # SWOT count
+        "tag_number",  # SWOT count
     ]
     return not any(marker in html for marker in real_data_markers)

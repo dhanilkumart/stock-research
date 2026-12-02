@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from datetime import UTC
 
 from dastock.config import get_settings  # noqa: E402
-from dastock.db.client import get_supabase  # noqa: E402
+from dastock.db.client import get_database  # noqa: E402
 from dastock.db.repositories.mutual_funds import MutualFundRepository  # noqa: E402
 from dastock.pipeline.dead_letter import DeadLetterLogger  # noqa: E402
 from dastock.pipeline.run_tracker import RunTracker  # noqa: E402
@@ -77,7 +77,7 @@ def main(
         settings.mfapi_rate_limit_rps = rps
         logger.info(f"Rate limit overridden to {rps} RPS")
 
-    client = get_supabase()
+    client = get_database()
     repo = MutualFundRepository(client)
     tracker = RunTracker(
         client,
@@ -196,9 +196,7 @@ def main(
     if not only_symbol and limit is None and tracker._records_ok == 0:
         raise EmptyRunError("mfapi run produced 0 valid NAV records")
 
-    logger.info(
-        f"Done: {tracker._records_ok} ok, {tracker._records_failed} failed"
-    )
+    logger.info(f"Done: {tracker._records_ok} ok, {tracker._records_failed} failed")
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -214,13 +212,7 @@ def _resolve_fund_id(client: Any, amfi_code: str) -> Any:
     """One-off lookup for fund_id by amfi_code. Used by single-symbol / retry modes."""
     from uuid import UUID
 
-    resp = (
-        client.table("mutual_funds")
-        .select("id")
-        .eq("amfi_code", amfi_code)
-        .limit(1)
-        .execute()
-    )
+    resp = client.table("mutual_funds").select("id").eq("amfi_code", amfi_code).limit(1).execute()
     return UUID(resp.data[0]["id"]) if resp.data else None
 
 

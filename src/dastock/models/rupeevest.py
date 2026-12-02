@@ -39,15 +39,15 @@ class RupeevFundMetadata(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     schemecode: int
-    s_name: str                      # short name (used for name-matching with mfapi)
-    s_name1: str | None = None       # longer display name
+    s_name: str  # short name (used for name-matching with mfapi)
+    s_name1: str | None = None  # longer display name
     fund_house: str | None = None
     fund_manager: str | None = None
     classification: str | None = None
     type_code: int | None = None
     rupeevest_rating: str | None = None
-    navrs: Decimal | None = None       # current NAV
-    aumtotal: Decimal | None = None    # AUM in crores
+    navrs: Decimal | None = None  # current NAV
+    aumtotal: Decimal | None = None  # AUM in crores
     expenceratio: Decimal | None = None
     pe_ratio: Decimal | None = None
     pb_ratio: Decimal | None = None
@@ -73,10 +73,23 @@ class RupeevFundMetadata(BaseModel):
     sotinox_returns: Decimal | None = None
 
     @field_validator(
-        "navrs", "aumtotal", "expenceratio", "pe_ratio", "pb_ratio",
-        "returns_1month", "returns_3month", "returns_6month", "returns_1year",
-        "returns_2year", "returns_3year", "returns_5year", "returns_10year",
-        "ytd_returns", "betax_returns", "alphax_returns", "sharpex_returns",
+        "navrs",
+        "aumtotal",
+        "expenceratio",
+        "pe_ratio",
+        "pb_ratio",
+        "returns_1month",
+        "returns_3month",
+        "returns_6month",
+        "returns_1year",
+        "returns_2year",
+        "returns_3year",
+        "returns_5year",
+        "returns_10year",
+        "ytd_returns",
+        "betax_returns",
+        "alphax_returns",
+        "sharpex_returns",
         "sotinox_returns",
         mode="before",
     )
@@ -125,15 +138,15 @@ class RupeevHolding(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     # Company name — multiple field name variants
-    compname: str | None = None        # portfolio_holdings endpoint
-    stock_name: str | None = None      # older endpoint
-    company_name: str | None = None    # alias
+    compname: str | None = None  # portfolio_holdings endpoint
+    stock_name: str | None = None  # older endpoint
+    company_name: str | None = None  # alias
 
     # Holding percentage — multiple field name variants
-    holdpercentage: Decimal | None = None   # portfolio_holdings endpoint
-    corpus_per: Decimal | None = None       # older endpoint
+    holdpercentage: Decimal | None = None  # portfolio_holdings endpoint
+    corpus_per: Decimal | None = None  # older endpoint
 
-    fincode: int | None = None         # Rupeevest internal stock ID (not always present)
+    fincode: int | None = None  # Rupeevest internal stock ID (not always present)
     market_value: Decimal | None = None
     no_of_shares: int | None = None
     sector: str | None = None
@@ -173,7 +186,7 @@ class RupeevFincodeEntry(BaseModel):
     fincode: int
     compname: str
     s_name: str
-    stock_search: str   # format: "Company Name | BSE_CODE | NSE_SYMBOL"
+    stock_search: str  # format: "Company Name | BSE_CODE | NSE_SYMBOL"
 
     def bse_code(self) -> str | None:
         """Parse BSE code from stock_search: 'Name | 500002 | SYMBOL'."""

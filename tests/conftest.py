@@ -18,16 +18,13 @@ def _isolate_env(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
     if "integration" in request.node.nodeid.replace("\\", "/").split("/"):
         # Still clear caches so the integration test sees a fresh Settings/client
         from dastock.config import get_settings
-        from dastock.db.client import get_supabase
+        from dastock.db.client import get_database
 
         get_settings.cache_clear()
-        get_supabase.cache_clear()
+        get_database.cache_clear()
         return
 
-    monkeypatch.setenv("SUPABASE_URL", "https://test.supabase.co")
-    monkeypatch.setenv("SUPABASE_ANON_KEY", "test-anon-key")
-    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key")
-    monkeypatch.delenv("SUPABASE_DB_URL", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://test:test@localhost/test")
     from dastock.config import get_settings
 
     get_settings.cache_clear()

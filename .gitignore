@@ -46,6 +46,8 @@ logs/
 
 # Local data
 data/
+!frontend/src/data/
+!frontend/src/data/**
 *.csv
 *.zip
 !tests/**/*.csv
@@ -87,3 +89,7 @@ coverage/
 *.tmp
 *.temp
 *.bak
+
+# Browser verification artifacts
+test-results/
+playwright-report/

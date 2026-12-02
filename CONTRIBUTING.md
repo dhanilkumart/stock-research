@@ -8,10 +8,10 @@ Thanks for contributing! This guide covers everything you need.
 
 ```bash
 # Install uv (https://docs.astral.sh/uv/)
-uv sync
+uv sync --extra dev
 
 cp .env.example .env
-# Fill in SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (at minimum)
+# Set DATABASE_URL for local PostgreSQL; see README.md
 
 uv run pytest tests/unit/          # fast, no network
 uv run pytest tests/integration/   # requires real Supabase creds in .env

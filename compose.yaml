@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "127.0.0.1:5440:5432"
+    environment:
+      POSTGRES_DB: stock_research
+      POSTGRES_USER: stock_research
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
+    volumes:
+      - stock-research-data:/var/lib/postgresql/data
+      - ./migrations:/migrations:ro
+      - ./scripts/local-postgres-roles.sql:/local-postgres-roles.sql:ro
+      - ./scripts/init-local-db.sh:/docker-entrypoint-initdb.d/init-local-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stock_research -d stock_research"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  stock-research-data:

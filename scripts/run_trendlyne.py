@@ -26,7 +26,7 @@ import click
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from dastock.config import get_settings  # noqa: E402
-from dastock.db.client import get_supabase  # noqa: E402
+from dastock.db.client import get_database  # noqa: E402
 from dastock.db.repositories.analytics import AnalyticsRepository  # noqa: E402
 from dastock.pipeline.dead_letter import DeadLetterLogger  # noqa: E402
 from dastock.pipeline.run_tracker import RunTracker  # noqa: E402
@@ -62,7 +62,7 @@ def main(
     if rps is not None:
         settings.trendlyne_rate_limit_rps = rps
 
-    client = get_supabase()
+    client = get_database()
     repo = AnalyticsRepository(client)
 
     if mode == "qvt":
@@ -82,9 +82,7 @@ def _run_qvt(
     only_symbol: str | None,
     limit: int | None,
 ) -> None:
-    tracker = RunTracker(
-        client, source="trendlyne", mode="qvt", triggered_by=settings.triggered_by
-    )
+    tracker = RunTracker(client, source="trendlyne", mode="qvt", triggered_by=settings.triggered_by)
     tracker.start()
     dead_letter = DeadLetterLogger(client, run_id=tracker.run_id)
     today = date.today()

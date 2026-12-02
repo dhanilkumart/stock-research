@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 if TYPE_CHECKING:
-    from supabase import Client
+    from dastock.db.client import PostgresClient as Client
 
 logger = logging.getLogger(__name__)
 

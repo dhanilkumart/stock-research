@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 if TYPE_CHECKING:
-    from supabase import Client
+    from dastock.db.client import PostgresClient as Client
 
 logger = logging.getLogger(__name__)
 
@@ -103,9 +103,9 @@ class MutualFundRepository:
 
     def set_rupeevest_schemecode(self, fund_id: UUID, schemecode: int) -> None:
         """Set rupeevest_schemecode on an existing mutual_funds row."""
-        self._client.table("mutual_funds").update(
-            {"rupeevest_schemecode": schemecode}
-        ).eq("id", str(fund_id)).execute()
+        self._client.table("mutual_funds").update({"rupeevest_schemecode": schemecode}).eq(
+            "id", str(fund_id)
+        ).execute()
 
     def upsert_metrics(
         self,
@@ -124,9 +124,7 @@ class MutualFundRepository:
             elif v is not None:
                 row[k] = v
         resp = (
-            self._client.table("mf_metrics")
-            .upsert(row, on_conflict="fund_id,as_of_date")
-            .execute()
+            self._client.table("mf_metrics").upsert(row, on_conflict="fund_id,as_of_date").execute()
         )
         return UUID(resp.data[0]["id"])
 

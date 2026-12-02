@@ -61,9 +61,7 @@ class TestMfapiNavPoint:
 
 
 class TestMfapiSchemeLatest:
-    def _payload(
-        self, status: str = "SUCCESS", data: list | None = None
-    ) -> dict:
+    def _payload(self, status: str = "SUCCESS", data: list | None = None) -> dict:
         return {
             "meta": {
                 "fund_house": "SBI Mutual Fund",
@@ -74,9 +72,7 @@ class TestMfapiSchemeLatest:
                 "isin_growth": "INF200K01T51",
                 "isin_div_reinvestment": None,
             },
-            "data": data
-            if data is not None
-            else [{"date": "21-05-2026", "nav": "191.75750"}],
+            "data": data if data is not None else [{"date": "21-05-2026", "nav": "191.75750"}],
             "status": status,
         }
 
@@ -156,9 +152,7 @@ def test_external_id_of_handles_both_casings(scraper: MfapiScraper) -> None:
 
 
 def test_transform_scheme_validates_list_entry(scraper: MfapiScraper) -> None:
-    entry = scraper.transform_scheme(
-        {"schemeCode": 1, "schemeName": "X", "isinGrowth": "Y"}
-    )
+    entry = scraper.transform_scheme({"schemeCode": 1, "schemeName": "X", "isinGrowth": "Y"})
     assert isinstance(entry, MfapiSchemeListEntry)
     assert entry.scheme_code == 1
 

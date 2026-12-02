@@ -41,9 +41,7 @@ class DhanScraper(BaseScraper):
     """Scraper for Dhan broker APIs."""
 
     SOURCE_NAME = "dhan"
-    SECURITY_MASTER_URL = (
-        "https://images.dhan.co/api-data/api-scrip-master-detailed.csv"
-    )
+    SECURITY_MASTER_URL = "https://images.dhan.co/api-data/api-scrip-master-detailed.csv"
 
     def __init__(self, settings: Settings | None = None) -> None:
         super().__init__(settings=settings)
@@ -58,9 +56,7 @@ class DhanScraper(BaseScraper):
         token = self._settings.dhan_access_token
         client_id = self._settings.dhan_client_id
         if not token or not client_id:
-            raise TokenExpiredError(
-                "DHAN_ACCESS_TOKEN and DHAN_CLIENT_ID must be set in .env"
-            )
+            raise TokenExpiredError("DHAN_ACCESS_TOKEN and DHAN_CLIENT_ID must be set in .env")
         ctx = DhanContext(client_id, token.get_secret_value())
         self._sdk = DhanHQ(ctx)
         return self._sdk
@@ -114,6 +110,7 @@ class DhanScraper(BaseScraper):
         # SDK constants: dhan.NSE = "NSE_EQ", dhan.BSE = "BSE_EQ"
         segment = dhan.NSE if exchange.upper() == "NSE" else dhan.BSE
 
+        self._limiter.try_acquire(self.SOURCE_NAME, timeout=30)
         result = dhan.historical_daily_data(
             security_id=str(security_id),
             exchange_segment=segment,
@@ -134,6 +131,7 @@ class DhanScraper(BaseScraper):
         DhanHistoricalResponse model expects."""
         try:
             import pandas as pd  # dhanhq pulls in pandas
+
             if isinstance(result, pd.DataFrame):
                 if result.empty:
                     return None

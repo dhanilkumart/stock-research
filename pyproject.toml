@@ -11,7 +11,6 @@ dependencies = [
     "httpx>=0.27.0",
     "pydantic>=2.7.0",
     "pydantic-settings>=2.3.0",
-    "supabase>=2.5.0",
     "tenacity>=8.3.0",
     "pyrate-limiter>=3.6.0",
     "beautifulsoup4>=4.12.0",
@@ -19,6 +18,8 @@ dependencies = [
     "python-dateutil>=2.9.0",
     "click>=8.1.0",
     "dhanhq>=2.2.0",
+    "psycopg[binary]>=3.2,<4",
+    "breeze-connect>=1.0.68,<2",
 ]
 
 [project.optional-dependencies]
@@ -30,13 +31,17 @@ dev = [
     "ruff>=0.5.0",
     "mypy>=1.10.0",
 ]
+bridge = [
+    "starlette>=0.47,<1",
+    "uvicorn>=0.35,<1",
+]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dastock"]
+packages = ["src/dastock", "src/stock_research"]
 
 [tool.ruff]
 line-length = 100
@@ -55,3 +60,13 @@ addopts = "-ra --strict-markers"
 python_version = "3.12"
 strict = true
 mypy_path = "src"
+
+[dependency-groups]
+breeze-bridge = [
+    "breeze-connect>=1.0.68,<2",
+    "click>=8.1",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "starlette>=0.47,<1",
+    "uvicorn>=0.35,<1",
+]

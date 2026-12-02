@@ -7,9 +7,7 @@ from dastock.config import Settings, get_settings
 
 def test_settings_loads_from_env() -> None:
     s = Settings()  # type: ignore[call-arg]
-    assert str(s.supabase_url) == "https://test.supabase.co"
-    assert s.supabase_anon_key.get_secret_value() == "test-anon-key"
-    assert s.supabase_service_role_key.get_secret_value() == "test-service-role-key"
+    assert s.database_url.get_secret_value() == "postgresql://test:test@localhost/test"
 
 
 def test_rate_limit_for_known_source() -> None:

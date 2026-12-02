@@ -14,14 +14,13 @@ from __future__ import annotations
 import logging
 import os
 import sys
-from typing import Any
 
 import click
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from dastock.config import get_settings  # noqa: E402
-from dastock.db.client import get_supabase  # noqa: E402
+from dastock.db.client import get_database  # noqa: E402
 from dastock.pipeline.dead_letter import DeadLetterLogger  # noqa: E402
 from dastock.pipeline.run_tracker import RunTracker  # noqa: E402
 from dastock.scrapers.scan360 import Scan360Scraper  # noqa: E402
@@ -38,7 +37,7 @@ logger = logging.getLogger("dastock.scripts.run_scan360")
 @click.option("--limit", type=int, default=None)
 def main(only_symbol: str | None, limit: int | None) -> None:
     settings = get_settings()
-    client = get_supabase()
+    client = get_database()
 
     tracker = RunTracker(
         client, source="scan360", mode="sectors", triggered_by=settings.triggered_by
@@ -55,13 +54,14 @@ def main(only_symbol: str | None, limit: int | None) -> None:
                 raise RuntimeError("Scan360: empty response — API may be down or changed")
 
             industry_map = scraper.build_industry_map(raw)
+            if not industry_map:
+                raise RuntimeError(
+                    "Scan360 returned no industry records; response format may have changed"
+                )
             logger.info(f"Scan360: {len(industry_map)} unique stocks in industry map")
 
             if only_symbol:
-                industry_map = {
-                    k: v for k, v in industry_map.items()
-                    if k == only_symbol.upper()
-                }
+                industry_map = {k: v for k, v in industry_map.items() if k == only_symbol.upper()}
 
             if limit:
                 industry_map = dict(list(industry_map.items())[:limit])
@@ -108,8 +108,7 @@ def main(only_symbol: str | None, limit: int | None) -> None:
     status = "partial" if tracker._records_failed > 0 else "success"
     tracker.finish(status)
     logger.info(
-        f"Scan360 done: {updated} updated, {skipped} unresolved, "
-        f"{tracker._records_failed} errors"
+        f"Scan360 done: {updated} updated, {skipped} unresolved, {tracker._records_failed} errors"
     )
 
 

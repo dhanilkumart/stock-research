@@ -24,8 +24,7 @@ from dastock.pipeline.run_tracker import RunTracker, TriggeredBy
 from dastock.scrapers.exceptions import EmptyRunError
 
 if TYPE_CHECKING:
-    from supabase import Client
-
+    from dastock.db.client import PostgresClient as Client
     from dastock.scrapers.base import BaseScraper
 
 logger = logging.getLogger(__name__)

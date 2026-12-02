@@ -31,7 +31,7 @@ import click
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from dastock.config import get_settings  # noqa: E402
-from dastock.db.client import get_supabase  # noqa: E402
+from dastock.db.client import get_database  # noqa: E402
 from dastock.db.repositories.stocks import StockRepository  # noqa: E402
 from dastock.pipeline.dead_letter import DeadLetterLogger  # noqa: E402
 from dastock.pipeline.run_tracker import RunTracker  # noqa: E402
@@ -47,6 +47,12 @@ logger = logging.getLogger("dastock.scripts.run_dhan")
 
 @click.command()
 @click.option("--date", "target_date", type=str, default=None, help="YYYY-MM-DD, default today")
+@click.option(
+    "--from-date",
+    type=click.DateTime(formats=["%Y-%m-%d"]),
+    default=None,
+    help="Backfill daily prices from this date through --date",
+)
 @click.option("--resume", is_flag=True)
 @click.option("--retry-errors", is_flag=True)
 @click.option("--only-symbol", type=str, default=None, help="NSE/BSE ticker symbol")
@@ -59,6 +65,7 @@ logger = logging.getLogger("dastock.scripts.run_dhan")
 )
 def main(
     target_date: str | None,
+    from_date: datetime | None,
     resume: bool,
     retry_errors: bool,
     only_symbol: str | None,
@@ -71,18 +78,17 @@ def main(
         settings.dhan_rate_limit_rps = rps
         logger.info(f"Rate limit overridden to {rps} RPS")
 
-    trade_date = (
-        datetime.strptime(target_date, "%Y-%m-%d").date()
-        if target_date
-        else date.today()
-    )
+    trade_date = datetime.strptime(target_date, "%Y-%m-%d").date() if target_date else date.today()
     logger.info(f"Target trade_date: {trade_date}")
 
-    client = get_supabase()
+    if not settings.dhan_client_id or not settings.dhan_access_token:
+        raise click.ClickException("Set DHAN_CLIENT_ID and DHAN_ACCESS_TOKEN in the root .env.")
+    if from_date and from_date.date() > trade_date:
+        raise click.ClickException("--from-date must not be after --date")
+
+    client = get_database()
     repo = StockRepository(client)
-    tracker = RunTracker(
-        client, source="dhan", mode="eod", triggered_by=settings.triggered_by
-    )
+    tracker = RunTracker(client, source="dhan", mode="eod", triggered_by=settings.triggered_by)
     tracker.start()
     dead_letter = DeadLetterLogger(client, run_id=tracker.run_id)
 
@@ -136,11 +142,27 @@ def main(
                 ex = "NSE" if target.get("nse_symbol") else "BSE"
 
                 try:
-                    candle = scraper.fetch_eod_candle(
-                        security_id=sec_id,
-                        exchange=ex,
-                        trade_date=trade_date,
-                    )
+                    if from_date:
+                        from datetime import timedelta
+
+                        candles = []
+                        start = from_date.date()
+                        while start <= trade_date:
+                            end = min(start + timedelta(days=89), trade_date)
+                            raw = scraper.fetch_historical(
+                                security_id=sec_id, exchange=ex, from_date=start, to_date=end
+                            )
+                            model = scraper.transform_historical(raw)
+                            if model:
+                                candles.extend(
+                                    c for c in model.iter_candles() if start <= c.trade_date <= end
+                                )
+                            start = end + timedelta(days=1)
+                    else:
+                        candle = scraper.fetch_eod_candle(
+                            security_id=sec_id, exchange=ex, trade_date=trade_date
+                        )
+                        candles = [candle] if candle else []
                 except TokenExpiredError:
                     # 401/403 — token is dead, abort the whole run
                     logger.error("Dhan token expired or invalid — aborting run")
@@ -158,22 +180,23 @@ def main(
                     tracker.mark_item_failed(sec_id)
                     continue
 
-                if candle is None:
+                if not candles:
                     # DH-905 or empty window — illiquid/suspended stock, skip silently
                     # Do NOT count as failure — these are expected for many BSE stocks
                     continue
 
                 try:
-                    repo.upsert_daily_price(
-                        stock_id=stock_uuid,
-                        trade_date=candle.trade_date,
-                        open_=candle.open,
-                        high=candle.high,
-                        low=candle.low,
-                        close=candle.close,
-                        volume=candle.volume,
-                        source="dhan",
-                    )
+                    for candle in candles:
+                        repo.upsert_daily_price(
+                            stock_id=stock_uuid,
+                            trade_date=candle.trade_date,
+                            open_=candle.open,
+                            high=candle.high,
+                            low=candle.low,
+                            close=candle.close,
+                            volume=candle.volume,
+                            source="dhan",
+                        )
                     tracker.mark_item_ok(sec_id)
                 except Exception as e:
                     logger.warning(f"Upsert failed for {sec_id}: {e}")

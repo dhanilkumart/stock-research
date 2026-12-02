@@ -15,7 +15,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from dastock.models.scan360 import Scan360IndustryRecord, Scan360Stock
+from dastock.models.scan360 import Scan360IndustryRecord
 from dastock.scrapers.base import BaseScraper
 
 _API_URL = "https://scan360.in/api/industries"
@@ -45,7 +45,8 @@ class Scan360Scraper(BaseScraper):
     def parse(self, raw: dict[str, Any]) -> Iterator[dict[str, Any]]:
         """Yield {nse_symbol, industry} dicts — one per unique stock (first industry wins)."""
         seen: set[str] = set()
-        for industry_name, bucket in raw.items():
+        industries = raw.get("industries", raw)
+        for industry_name, bucket in industries.items():
             if not isinstance(bucket, dict):
                 continue
             stocks = bucket.get("stocks") or []
@@ -55,6 +56,11 @@ class Scan360Scraper(BaseScraper):
                 if not isinstance(stock_raw, dict):
                     continue
                 symbol = str(stock_raw.get("symbol", "")).strip().upper()
+                # Current responses include overseas equities as well as NSE.
+                if stock_raw.get("currency") not in (None, "INR"):
+                    continue
+                if symbol.endswith(".NS"):
+                    symbol = symbol[:-3]
                 if not symbol or symbol in seen:
                     continue
                 seen.add(symbol)
